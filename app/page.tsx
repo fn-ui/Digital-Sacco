@@ -83,7 +83,7 @@ export default function Home() {
         {error && <div className="error-banner"><span>{error}</span><button onClick={() => setError("")}>Dismiss</button></div>}
         {active === "Dashboard" && <DashboardView data={dashboard} setActive={setActive} setModal={setModal} />}
         {active === "Members" && <MembersView items={filteredMembers} />}
-        {active === "Requests" && <RequestsView items={requests} decide={async(id,status)=>{try{await api(`/api/requests/${id}`,{method:"PATCH",body:JSON.stringify({status})});setRequests(x=>x.map(r=>r._id===id?{...r,status}:r));toast(`Request ${status}`)}catch(e){setError(e instanceof Error?e.message:"Could not update request")}}} />}
+        {active === "Requests" && <RequestsView items={requests} decide={async(id,status)=>{try{const response=await api(`/api/requests/${id}`,{method:"PATCH",body:JSON.stringify({status})});setRequests(x=>x.map(r=>r._id===id?response.request:r));toast(response.request?.memberNumber?`Member created: ${response.request.memberNumber}`:`Request ${status}`)}catch(e){setError(e instanceof Error?e.message:"Could not update request")}}} />}
         {active === "Loans" && <LoansView items={filteredLoans} onDecision={async (id, status) => { try { await api(`/api/loans/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }); toast(`Loan ${status}`); await loadData(); } catch (e) { setError(e instanceof Error ? e.message : "Decision failed"); } }} />}
         {active === "Repayments" && <LedgerView title="Repayment ledger" items={ledger} kind="repayment" />}
         {active === "Savings" && <LedgerView title="Savings ledger" items={ledger} kind="savings" />}
