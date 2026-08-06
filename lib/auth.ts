@@ -57,9 +57,10 @@ export class ApiError extends Error { constructor(message: string, public status
 export function apiFailure(error: unknown) {
   const named = error instanceof Error ? error.name : "";
   const duplicate = typeof error === "object" && error !== null && "code" in error && error.code === 11000;
+  const databaseUnavailable = named === "MongoServerSelectionError" || named === "MongoNetworkError";
   const validation = named === "ZodError" || named === "BSONError";
-  const status = error instanceof ApiError ? error.status : duplicate ? 409 : validation ? 400 : 500;
-  const message = error instanceof ApiError ? error.message : duplicate ? "A record with those unique details already exists" : validation && error instanceof Error ? error.message : "An unexpected server error occurred";
+  const status = error instanceof ApiError ? error.status : databaseUnavailable ? 503 : duplicate ? 409 : validation ? 400 : 500;
+  const message = error instanceof ApiError ? error.message : databaseUnavailable ? "The database is unavailable. Check the MongoDB Atlas connection settings." : duplicate ? "A record with those unique details already exists" : validation && error instanceof Error ? error.message : "An unexpected server error occurred";
   if (status === 500) console.error(error);
   return Response.json({ error: message }, { status });
 }
