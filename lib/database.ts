@@ -32,7 +32,6 @@ export async function getDb(): Promise<Db> {
       db.collection("members").createIndex({ memberNumber: 1 }, { unique: true }),
       db.collection("members").createIndex({ nationalId: 1 }, { unique: true }),
       db.collection("members").createIndex({ phone: 1 }, { unique: true }),
-      db.collection("members").createIndex({ fullName: "text", phone: "text", nationalId: "text" }),
       db.collection("loans").createIndex({ loanNumber: 1 }, { unique: true }),
       db.collection("loans").createIndex({ memberId: 1, status: 1 }),
       db.collection("repayments").createIndex({ loanId: 1, paidAt: -1 }),
