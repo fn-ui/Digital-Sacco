@@ -10,7 +10,7 @@ const secret = () => {
   return new TextEncoder().encode(value);
 };
 
-export type SessionUser = { id: string; email: string; name: string; role: "admin" | "manager" | "teller" | "auditor" };
+export type SessionUser = { id: string; email: string; name: string; role: "admin" | "manager" | "teller" | "auditor" | "member"; memberId?: string };
 
 export async function createSession(user: SessionUser) {
   const token = await new SignJWT(user).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("8h").sign(secret());
@@ -49,7 +49,7 @@ export async function authenticate(email: string, password: string) {
   }
   if (!user || !(await compare(password, String(user.passwordHash)))) return null;
   await db.collection("users").updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
-  return { id: user._id.toString(), email: String(user.email), name: String(user.name), role: user.role as SessionUser["role"] };
+  return { id: user._id.toString(), email: String(user.email), name: String(user.name), role: user.role as SessionUser["role"], ...(user.memberId ? { memberId: user.memberId.toString() } : {}) };
 }
 
 export class ApiError extends Error { constructor(message: string, public status = 400) { super(message); } }

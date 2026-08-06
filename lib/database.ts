@@ -38,6 +38,7 @@ export async function getDb(): Promise<Db> {
       db.collection("repayments").createIndex({ loanId: 1, paidAt: -1 }),
       db.collection("savings").createIndex({ memberId: 1, postedAt: -1 }),
       db.collection("auditLogs").createIndex({ createdAt: -1 }),
+      db.collection("loginAttempts").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     ]).then(() => undefined);
   }
   await global.saccoIndexesReady;
