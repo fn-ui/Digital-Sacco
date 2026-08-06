@@ -1,0 +1,7 @@
+import { apiFailure, requireSession } from "@/lib/auth";
+import { getDb } from "@/lib/database";
+import { serialise } from "@/lib/validation";
+
+export async function GET() {
+  try { await requireSession(); const db = await getDb(); const [members, loans, savings, recentLoans] = await Promise.all([db.collection("members").countDocuments({ status: "active" }), db.collection("loans").aggregate([{ $group: { _id: null, active: { $sum: { $cond: [{ $in: ["$status", ["approved", "watchlist"]] }, 1, 0] } }, portfolio: { $sum: { $cond: [{ $in: ["$status", ["approved", "watchlist"]] }, "$outstandingBalance", 0] } }, arrears: { $sum: { $cond: [{ $eq: ["$status", "watchlist"] }, "$outstandingBalance", 0] } } } }]).next(), db.collection("members").aggregate([{ $group: { _id: null, total: { $sum: "$savingsBalance" } } }]).next(), db.collection("loans").aggregate([{ $sort: { appliedAt: -1 } }, { $limit: 8 }, { $lookup: { from: "members", localField: "memberId", foreignField: "_id", as: "member" } }, { $unwind: { path: "$member", preserveNullAndEmptyArrays: true } }, { $project: { loanNumber: 1, product: 1, principal: 1, status: 1, appliedAt: 1, memberName: "$member.fullName", memberNumber: "$member.memberNumber" } }]).toArray()]); return Response.json(serialise({ members, activeLoans: loans?.active || 0, portfolio: loans?.portfolio || 0, arrears: loans?.arrears || 0, savings: savings?.total || 0, recentLoans })); } catch (error) { return apiFailure(error); }
+}
